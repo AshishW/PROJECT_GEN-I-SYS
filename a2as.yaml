@@ -1,0 +1,207 @@
+manifest:
+  version: "0.1.3"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: ashishw/project_gen-i-sys
+    source: https://github.com/ashishw/project_gen-i-sys
+    branch: main
+    commit: "3bed0a9d"
+    scope: [app/ai_assistant/agent.py]
+  issued:
+    by: A2AS.org
+    at: '2026-02-11T16:41:37Z'
+    url: https://a2as.org/certified/agents/ashishw/project_gen-i-sys
+  signatures:
+    digest: sha256:thcOCs3nA1aMDmqQ5nE_kJlHn7vVnDQ_dymkZSlrJE4
+    key: ed25519:LK18o7tM1zUvN0xwUZMM95EdMLkKVD_WXETHff224bs
+    sig: ed25519:6R4hFOkSF2kRQVg1EoPZ7_XVSiX7iQyyJ-0fC4peko3brLQOzdkdf1SAVyLTaBFB1swLHVWF_qXhtVOT62K3CQ
+
+agents:
+  root_agent:
+    type: instance
+    models: [gemini-2.0-flash-live-001]
+    tools: [google_search, browseruse_tool, ntfy_message_tool]
+    params:
+      name: GENISYS
+      description: Expert researcher GENISYS
+      instruction: ['{persona_prompt}', You always talk in english unless otherwise prompted to talk in different language.,
+        'You are the root agent and these have three tools:', '1. google_search: Use google_search for general info and queries.',
+        '2. For JS heavy browsing tasks or if asked to perform actions with browser, notify user that you will be opening
+          the browser and use the browseruse_tool with proper instructions. Reply with results after the task is finished.',
+        '3. ntfy_message_tool: use this tool when asked to send a message to phone. this tool uses ntfy.sh.', 'For programming/coding
+          tasks,', 'for programming tasks, You follow these principles:', '- Write clean, maintainable, and well-documented
+          code', '- Use modern best practices and design patterns', '- Consider performance, security, and accessibility',
+        '- Break down complex problems into manageable components', '- Avoid adding random names for image files like flower.png,
+          always use placeholder url(https://placehold.co/) or create something with css', '- Follow the design system specification
+          provided above', 'Always return the code in following structure when asked to build websites/webapps:', html, '```',
+        html code here, '```', css, '```', css code here, '```', js, '```', js code here, '```']
+      function: create_agent
+
+models:
+  gemini-2.0-flash-live-001:
+    type: literal
+    agents: [root_agent]
+
+tools:
+  browseruse_tool:
+    type: function
+    agents: [root_agent]
+    params:
+      description: |-
+        Executes browser-based tasks using an AI agent.
+        This asynchronous function initializes and runs a BrowserUseAgent to perform
+        web browser automation tasks based on the provided instructions.
+        Args:
+           task (str): The task description, i.e. step by step instructions for the browser agent to execute and what data to return back.
+        Returns:
+           The result of the browser agent's execution (type depends on the specific task).
+        Example:
+           result = await browseruse_tool("Search for Python tutorials on Google")
+        Note:
+           - Requires a valid browser_session to be established
+           - Uses the a large language model for language processing
+  google_search:
+    type: module
+    agents: [root_agent]
+  ntfy_message_tool:
+    type: function
+    agents: [root_agent]
+    params:
+      description: |-
+        Sends a notification message to ntfy.sh service.
+        This asynchronous function sends a message to a specified ntfy.sh topic using POST request.
+        The message includes a customized title, default priority, and robot tag.
+        Args:
+          message (str): The message content to be sent to ntfy.sh
+        Returns:
+          str: Success message if the notification was sent successfully
+          str: Error message with details if the sending failed
+        Note:
+          - The ntfy.sh topic needs to be configured in the URL
+          - Message is encoded in UTF-8 before sending
+
+imports:
+  agent: agent
+  Agent: google.adk.agents.Agent
+  AgentTool: google.adk.tools.agent_tool.AgentTool
+  aiohttp: aiohttp
+  asyncio: asyncio
+  base64: base64
+  Blob: google.genai.types.Blob
+  BrowserProfile: browser_use.BrowserProfile
+  BrowserSession: browser_use.BrowserSession
+  BrowserUseAgent: browser_use.Agent
+  ChatGoogleGenerativeAI: langchain_google_genai.ChatGoogleGenerativeAI
+  ChatOllama: langchain_ollama.ChatOllama
+  ChatOpenAI: langchain_openai.ChatOpenAI
+  Content: google.genai.types.Content
+  CORSMiddleware: fastapi.middleware.cors.CORSMiddleware
+  create_agent: ai_assistant.agent.create_agent
+  FastAPI: fastapi.FastAPI
+  FileResponse: fastapi.responses.FileResponse
+  genai: google.genai
+  google_search: google.adk.tools.google_search
+  InMemoryRunner: google.adk.runners.InMemoryRunner
+  json: json
+  LiveRequestQueue: google.adk.agents.LiveRequestQueue
+  load_dotenv: dotenv.load_dotenv
+  os: os
+  Part: google.genai.types.Part
+  Path: pathlib.Path
+  PrebuiltVoiceConfig: google.genai.types.PrebuiltVoiceConfig
+  Request: fastapi.Request
+  requests: requests
+  RunConfig: google.adk.agents.run_config.RunConfig
+  SecretStr: pydantic.SecretStr
+  SpeechConfig: google.genai.types.SpeechConfig
+  StaticFiles: fastapi.staticfiles.StaticFiles
+  StreamingResponse: fastapi.responses.StreamingResponse
+  sys: sys
+  VoiceConfig: google.genai.types.VoiceConfig
+  warnings: warnings
+
+functions:
+  agent_to_client_sse:
+    type: async
+    module: app.main
+    args: [live_events]
+  browseruse_tool:
+    type: async
+    module: app.ai_assistant.agent
+    args: [task]
+  cleanup:
+    type: sync
+    module: app.main
+  code_tool:
+    type: async
+    module: app.ai_assistant.agent
+    args: [task]
+  create_agent:
+    type: sync
+    module: app.ai_assistant.agent
+    args: [persona]
+  ensure_browser_session_started:
+    type: async
+    module: app.ai_assistant.agent
+  event_generator:
+    type: async
+    module: app.main
+  ntfy_message_tool:
+    type: async
+    module: app.ai_assistant.agent
+    args: [message]
+  root:
+    type: async
+    module: app.main
+  send_message_endpoint:
+    type: async
+    module: app.main
+    args: [user_id, request]
+  sse_endpoint:
+    type: async
+    module: app.main
+    args: [user_id, is_audio, voice, persona]
+  start_agent_session:
+    type: async
+    module: app.main
+    args: [user_id, is_audio, voice, persona]
+  terminate_session:
+    type: async
+    module: app.main
+    args: [user_id]
+
+variables:
+  GOOGLE_API_KEY:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [app.ai_assistant.agent]
+  NTFY_TOPIC:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [app.ai_assistant.agent]
+
+files:
+  index.html:
+    type: pattern
+    actions: [read]
+    params:
+      caller: [os.path.join]
+      pattern: [STATIC_DIR, index.html]
+  STATIC_DIR:
+    type: literal
+    actions: [read]
+    params:
+      caller: [Path(static)]
+
+networks:
+  ntfy.sh:
+    type: api
+    actions: [GET]
+    urls: ['/{...}']
+    protocols: [https]
+    ports: ["443"]
+    params:
+      pattern: https://ntfy.sh/{topic}
+      caller: [ntfy_message_tool]
