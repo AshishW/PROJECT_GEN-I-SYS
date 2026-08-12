@@ -90,6 +90,8 @@ async def agent_to_client_sse(live_events):
             }
             yield f"data: {json.dumps(message)}\n\n"
             print(f"[AGENT TO CLIENT]: {message}")
+            # Signal readiness to prevent premature stream closure
+            yield f"data: {json.dumps({'type': 'listening'})}\n\n"
             continue
 
         # Read the Content and its first Part
@@ -172,6 +174,10 @@ async def sse_endpoint(user_id: int, is_audio: str = "false", voice: str = "Puck
         try:
             async for data in agent_to_client_sse(live_events):
                 yield data
+            # Keep connection alive to prevent premature closure during long tasks
+            while True:
+                yield f": keep-alive\n\n"
+                await asyncio.sleep(15)
         except Exception as e:
             print(f"Error in SSE stream: {e}")
         finally:
